@@ -1,62 +1,51 @@
-#TITLE-Placement Eligibility Prediction
 
-# Step 1 – Import libraries
+# This app.py code is to be pasted in GitHub
+# Not to run in Google Colab
 
+import streamlit as st
 import pandas as pd
 import joblib
 
-from sklearn.model_selection import train_test_split
-from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import StandardScaler
-from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import accuracy_score
+# Load the saved ML model
+model = joblib.load('Placement_Eligibility_Prediction.pkl')
 
+# Application title
+st.title("Placement Eligibility Prediction")
 
-data = {
-    'Aptitude_Score':[30, 35, 40, 45, 50, 55, 60, 65, 70, 75,
-                   80, 85, 90, 42, 48, 58, 68, 78, 88, 95],
-    'Communication_Score':[35, 40, 45, 42, 50, 55, 60, 65, 70, 72,
-                        75, 80, 85, 38, 48, 52, 68, 76, 82, 9],
-    'Selected':[0, 0, 0, 0, 0, 0, 1, 1, 1, 1,
-              1, 1, 1, 0, 0, 0, 1, 1, 1, 1]
-}
+st.write("Enter candidate details below:")
 
-df = pd.DataFrame(data)
-print("DataSet:")
-print(df)
-
-
-# 2. Separate X and y
-X = df[['Aptitude_Score', 'Communication_Score']]
-y = df['Selected']
-
-# 3. Create Pipeline
-model = Pipeline([
-    ('scaler', StandardScaler()),
-    ('classifier', LogisticRegression())
-])
-
-# 4. Split dataset
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=42
+# Get inputs from the user
+aptitude_score = st.number_input(
+    "Aptitude Score",
+    min_value=0,
+    max_value=100,
+    value=50
 )
 
-# 5. Train model
-model.fit(X_train, y_train)
+communication_score = st.number_input(
+    "Communication Score",
+    min_value=0,
+    max_value=100,
+    value=50
+)
 
-# 6. Test model
-y_pred = model.predict(X_test)
+# Prediction button
+if st.button("Predict Eligibility"):
 
-accuracy = accuracy_score(y_test, y_pred)
-print("Accuracy:", accuracy)
+    input_data = pd.DataFrame({
+        'Aptitude_Score': [aptitude_score],
+        'Communication_Score': [communication_score]
+    })
 
-# 7. Save model
-joblib.dump(model, 'Placement_Eligibility_Prediction.pkl')
+    prediction = model.predict(input_data)[0]
+    probability = model.predict_proba(input_data)[0]
 
-print("Model saved successfully!")
+    if prediction == 1:
+        st.success("Prediction: SHORTLISTED")
+    else:
+        st.error("Prediction: NOT SHORTLISTED")
 
-#8 .How to download the PKL file from Colab:
-
-from google.colab import files
-
-files.download('Placement_Eligibility_Prediction.pkl')
+    st.write(
+        "Estimated probability of being shortlisted:",
+        f"{probability[1] * 100:.2f}%"
+    )
